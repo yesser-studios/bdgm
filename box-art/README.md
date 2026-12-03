@@ -30,4 +30,4 @@ and drag the left side to the far edge of the spine (so that the background cove
 4. Add a second page if you want to (with whatever contents you wish)
 5. Hide all layers with "(hide before final)" in the name (marked red in Inkscape)
 6. Print! Make sure to print on A4 paper with 100% or Actual size scaling
-7. Check that the scale check line is 100mm with a ruler
+7. Cut the printed sheet on the cut lines
