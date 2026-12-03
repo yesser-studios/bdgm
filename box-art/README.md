@@ -10,6 +10,8 @@ For printing disc labels, all you need to do is to put the BDGM logo anywhere on
 
 ## How to use:
 
+**Before you continue, make sure to install the [Carlito font](https://fonts.google.com/specimen/Carlito)
+
 It is recommended to use Inkscape (created on 1.4.4) to edit these templates.
 
 If you want to use a CD Jewel slimcase, use only the front side of the CD Jewel case template.
