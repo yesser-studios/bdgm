@@ -64,6 +64,10 @@ sudo xorriso -as cdrecord -v dev=/dev/sr0 image-bd.bin
 ```
 ***Double-check the device path before burning!***
 
+## Box art templates
+
+See [the box art directory](./box-art) for templates and README.
+
 ## License
 
 All code is licensed under the [MIT license](./LICENSE.md).  
