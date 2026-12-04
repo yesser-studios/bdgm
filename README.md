@@ -7,7 +7,7 @@ See specification at <https://github.com/yesser-studios/bdgm/blob/main/spec.md>.
 
 ## `bdgm-play`
 
-`bdgm-play` is a simple CLI player for BDGM discs and images.
+`bdgm-play` is a simple player for BDGM discs and images.
 
 ### Installation
 
