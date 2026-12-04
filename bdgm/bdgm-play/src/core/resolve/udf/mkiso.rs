@@ -78,21 +78,22 @@ impl<'a> DiscReader for MkisoDiscReader<'a> {
     ) -> crate::core::Result<crate::core::request::ExtractedSource> {
         let temp = tempdir().map_err(ExtractError::IoError)?;
 
+        let total_size: u64 = self
+            .reader
+            .entries()
+            .iter()
+            .filter(|entry| entry.kind == udf::EntryKind::File)
+            .map(|entry| entry.size)
+            .sum();
+        let mut current_size: u64 = 0;
+
+        on_state.change_state(State::Extracting(Some((current_size, total_size))));
+
         for (i, entry) in self.reader.entries().iter().enumerate() {
             let Some(path) = to_safe_path(&entry.name) else {
                 continue;
             };
             let target = temp.path().join(&path);
-            let total_size: u64 = self
-                .reader
-                .entries()
-                .iter()
-                .filter(|entry| entry.kind == udf::EntryKind::File)
-                .map(|entry| entry.size)
-                .sum();
-            let mut current_size: u64 = 0;
-
-            on_state.change_state(State::Extracting(Some((current_size, total_size))));
 
             match entry.kind {
                 udf::EntryKind::File
