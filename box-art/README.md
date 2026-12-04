@@ -1,6 +1,7 @@
 # BDGM Box art templates
 
 This directory contains templates for box arts for various types of disc boxes:
+
 - Blu-ray case
 - DVD case
 - DVD slim case
@@ -10,13 +11,14 @@ For printing disc labels, all you need to do is to put the BDGM logo anywhere on
 
 ## How to use:
 
-**Before you continue, make sure to install the [Carlito font](https://fonts.google.com/specimen/Carlito)
+\*\*Before you continue, make sure to install the [Carlito font](https://fonts.google.com/specimen/Carlito)
 
 It is recommended to use Inkscape (created on 1.4.4) to edit these templates.
 
 If you want to use a CD Jewel slimcase, use only the front side of the CD Jewel case template.
 
 It is recommended (albeit not required) to either:
+
 - use the standard type of case for your desired disc type
 - use the Blu-ray case
 
@@ -33,3 +35,5 @@ and drag the left side to the far edge of the spine (so that the background cove
 5. Hide all layers with "(hide before final)" in the name (marked red in Inkscape)
 6. Print! Make sure to print on A4 paper with 100% or Actual size scaling
 7. Cut the printed sheet on the cut lines
+
+In some cases, a monochrome or transparent banner and/or spine may look better than the default one. Feel free to change the colors of them to black and white (not any other colors please) and/or remove the background. The BDGM Art is locked by default, you're going to have to unlock it first in Inkscape.
