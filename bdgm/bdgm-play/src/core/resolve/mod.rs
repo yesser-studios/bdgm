@@ -141,7 +141,7 @@ mod tests {
     #[cfg(not(windows))]
     use std::path::PathBuf;
 
-    use bdgm::disc::{Entry, UdfRevision};
+    use bdgm::disc::{Entry, hadris::HadrisImageWriter};
 
     use super::*;
     use crate::core::test_utils::{RecordingStateHandler, TestEnv, extracted, manifest};
@@ -299,7 +299,7 @@ mod tests {
         let image = env.root().join("game.udf");
         let entry = Entry::scan_dir(&disc).expect("scan test disc");
         entry
-            .write_udf(image.clone(), UdfRevision::V2_50)
+            .write_udf(HadrisImageWriter::new(), image.clone(), false)
             .expect("write UDF image");
 
         let mut state = RecordingStateHandler::new();

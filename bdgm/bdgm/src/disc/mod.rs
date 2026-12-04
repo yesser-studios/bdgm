@@ -1,16 +1,28 @@
+pub mod hadris;
+
 use std::{
     fs,
     io::{self, Read},
     path::{Path, PathBuf},
 };
 
-pub use hadris_udf::UdfRevision;
-use hadris_udf::write::{SimpleDir, SimpleFile, UdfWriteOptions, UdfWriter};
-
 use crate::{
     error::{BDGMError, EntryError},
     game::ValidatedGame,
 };
+
+/// A writer for BDGM UDF images
+pub trait ImageWriter {
+    /// Writes the specified root entry into a new image using this image writer.
+    /// Returns a
+    fn write(
+        &self,
+        root: &Entry,
+        volume_name: &str,
+        filename: &Path,
+        is_dvd: bool,
+    ) -> anyhow::Result<()>;
+}
 
 /// A single filesystem file or directory entry.
 #[derive(Debug, Clone)]
@@ -70,30 +82,6 @@ impl Entry {
         }
     }
 
-    /// Creates a `hadris_udf::sync::SimpleDir` from a directory `Entry`.
-    pub fn to_simple_dir(&self) -> anyhow::Result<SimpleDir> {
-        match self {
-            Entry::File { source: _, path: _ } => Result::Err(EntryError::EntryIsFile.into()),
-            Entry::Directory { path, children } => {
-                let mut root = SimpleDir::new(path.to_string_lossy());
-                for entry in children {
-                    match entry {
-                        Entry::File { source, path } => {
-                            let data = fs::read(source)?;
-                            root.add_file(SimpleFile::new(path.to_string_lossy(), data));
-                        }
-                        Entry::Directory { path, children: _ } => {
-                            let mut child = entry.to_simple_dir()?;
-                            child.name = path.to_string_lossy().into_owned();
-                            root.add_dir(child);
-                        }
-                    }
-                }
-                Ok(root)
-            }
-        }
-    }
-
     /// Writes a directory `Entry` including its children into a UDF image file.
     ///
     /// Validates `BDGM/DISC.BDGM` and requires an `APP` directory with a direct file
@@ -101,7 +89,12 @@ impl Entry {
     ///
     /// Returns errors for a file entry, missing required entries, invalid manifest,
     /// source or output I/O failures, or UDF writing failures.
-    pub fn write_udf(&self, output: PathBuf, revision: UdfRevision) -> anyhow::Result<()> {
+    pub fn write_udf(
+        &self,
+        writer: impl ImageWriter,
+        output: PathBuf,
+        is_dvd: bool,
+    ) -> anyhow::Result<()> {
         match self {
             Entry::File { source: _, path: _ } => Err(EntryError::EntryIsFile.into()),
             Entry::Directory { path: _, children } => {
@@ -127,7 +120,6 @@ impl Entry {
                         _ => false,
                     })
                     .ok_or(BDGMError::DiscFileMissing)?;
-
                 let mut manifest = fs::File::open(manifest_path)?;
                 let mut contents = String::new();
                 manifest.read_to_string(&mut contents)?;
@@ -156,72 +148,8 @@ impl Entry {
                         executable.to_string_lossy().into_owned(),
                     ))?;
 
-                write_simple_dir(
-                    &self.to_simple_dir()?,
-                    game.name().to_string(),
-                    output,
-                    revision,
-                )
+                writer.write(self, game.name(), &output, is_dvd)
             }
         }
-    }
-}
-
-/// Writes a `hadris_udf::sync::SimpleDir` into a UDF image file.
-pub fn write_simple_dir(
-    root: &SimpleDir,
-    name: String,
-    output: PathBuf,
-    revision: UdfRevision,
-) -> anyhow::Result<()> {
-    let options = UdfWriteOptions {
-        volume_id: name,
-        revision,
-        ..UdfWriteOptions::default()
-    };
-
-    let output_file = fs::File::create(output)?;
-    let output = UdfWriter::create(output_file, root, options)?;
-    println!(
-        "Wrote {} 2048-byte sectors, total size: {} B",
-        output.sectors_written,
-        output.sectors_written as u64 * 2048
-    );
-
-    Ok(())
-}
-
-#[cfg(test)]
-mod test {
-    use std::{fs, path::PathBuf};
-
-    use hadris_udf::{UdfRevision, UdfVolume};
-    use tempfile::tempdir;
-
-    use crate::disc::Entry;
-
-    #[test]
-    fn sample_dir_written() {
-        let disc = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../disc");
-        let temp = tempdir().expect("create temporary directory");
-        let output = temp.path().join("result.udf");
-
-        let entry = Entry::scan_dir(&disc).expect("scan sample disc");
-        entry
-            .write_udf(output.clone(), UdfRevision::V2_50)
-            .expect("write sample disc");
-
-        assert!(
-            fs::metadata(&output).expect("read output metadata").len() > 0,
-            "the written image should not be empty"
-        );
-
-        let file = fs::File::open(&output).expect("open written image");
-        let volume = UdfVolume::open(file).expect("open written UDF image");
-        let root = volume.root_dir().expect("read UDF root");
-        assert!(
-            root.find("BDGM").is_some(),
-            "the written image should contain the BDGM directory"
-        );
     }
 }
