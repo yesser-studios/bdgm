@@ -3,6 +3,8 @@ use std::{path::Path, sync::Arc};
 use bdgm::game::ValidatedGame;
 use platform_dirs::AppDirs;
 
+use crate::core::resolve::udf::{DiscReader, hadris::HadrisDiscReader};
+
 use super::{
     dirs::GameDirs,
     error::{AppError, ExtractError, Result, UnsupportedOperation},
@@ -48,16 +50,16 @@ fn resolve_image(
     on_state: &mut dyn StateHandler,
 ) -> Result<ResolvedSource> {
     let file = std::fs::File::open(path).map_err(ExtractError::IoError)?;
-    let udf = udf::open_udf_volume(file)?;
+    let reader = HadrisDiscReader::new(file)?;
 
-    if let Ok(Some(game)) = udf::get_udf_manifest(&udf) {
+    if let Ok(Some(game)) = reader.get_manifest() {
         let game = ValidatedGame::validate(game).map_err(AppError::ValidationError)?;
         if let Some(installed) = installed_and_available(game, app_dirs, on_state)? {
             return Ok(installed);
         }
     }
 
-    Ok(ResolvedSource::Extracted(udf::extract(&udf, on_state)?))
+    Ok(ResolvedSource::Extracted(reader.extract(on_state)?))
 }
 
 /// Resolves a Windows raw disc to an installation or temporary UDF extraction.
