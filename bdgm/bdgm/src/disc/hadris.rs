@@ -76,7 +76,7 @@ fn write_simple_dir(
 fn entry_to_simple_dir(entry: &Entry) -> anyhow::Result<SimpleDir> {
     match entry {
         Entry::File { source: _, path: _ } => Result::Err(EntryError::EntryIsFile.into()),
-        Entry::Directory { path, children } => {
+        Entry::Directory { path, children, .. } => {
             let mut root = SimpleDir::new(path.to_string_lossy());
             for entry in children {
                 match entry {
@@ -84,7 +84,7 @@ fn entry_to_simple_dir(entry: &Entry) -> anyhow::Result<SimpleDir> {
                         let data = fs::read(source)?;
                         root.add_file(SimpleFile::new(path.to_string_lossy(), data));
                     }
-                    Entry::Directory { path, children: _ } => {
+                    Entry::Directory { path, .. } => {
                         let mut child = entry_to_simple_dir(entry)?;
                         child.name = path.to_string_lossy().into_owned();
                         root.add_dir(child);

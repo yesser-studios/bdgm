@@ -1,4 +1,5 @@
 pub mod hadris;
+pub mod mkiso;
 
 use std::{
     fs,
@@ -27,8 +28,15 @@ pub trait ImageWriter {
 /// A single filesystem file or directory entry.
 #[derive(Debug, Clone)]
 pub enum Entry {
-    File { source: PathBuf, path: PathBuf },
-    Directory { path: PathBuf, children: Vec<Entry> },
+    File {
+        source: PathBuf,
+        path: PathBuf,
+    },
+    Directory {
+        path: PathBuf,
+        absolute_path: PathBuf,
+        children: Vec<Entry>,
+    },
 }
 
 impl Entry {
@@ -40,6 +48,7 @@ impl Entry {
         for entry in fs::read_dir(root)? {
             let entry = entry?;
             let path = entry.path();
+            println!("{}", path.display());
 
             let relative_path = path.strip_prefix(root)?.to_path_buf();
 
@@ -55,6 +64,7 @@ impl Entry {
 
         Ok(Entry::Directory {
             path: PathBuf::new(),
+            absolute_path: root.into(),
             children,
         })
     }
@@ -73,7 +83,11 @@ impl Entry {
                 children.push(Entry::scan_entry(&child_source, child_name.into())?);
             }
 
-            Ok(Entry::Directory { path, children })
+            Ok(Entry::Directory {
+                path,
+                absolute_path: source.into(),
+                children,
+            })
         } else {
             Ok(Entry::File {
                 source: source.to_path_buf(),
@@ -97,12 +111,14 @@ impl Entry {
     ) -> anyhow::Result<()> {
         match self {
             Entry::File { source: _, path: _ } => Err(EntryError::EntryIsFile.into()),
-            Entry::Directory { path: _, children } => {
+            Entry::Directory {
+                path: _, children, ..
+            } => {
                 let mut bdgm_dir_children = Vec::new();
                 children
                     .iter()
                     .find(|it| match it {
-                        Entry::Directory { path, children } if path == "BDGM" => {
+                        Entry::Directory { path, children, .. } if path == "BDGM" => {
                             bdgm_dir_children = children.to_vec();
                             true
                         }
@@ -131,7 +147,7 @@ impl Entry {
                 bdgm_dir_children
                     .iter()
                     .find(|it| match it {
-                        Entry::Directory { path, children } if path == "APP" => {
+                        Entry::Directory { path, children, .. } if path == "APP" => {
                             app_dir_children = children.to_vec();
                             true
                         }
