@@ -3,7 +3,7 @@ use std::{path::Path, sync::Arc};
 use bdgm::game::ValidatedGame;
 use platform_dirs::AppDirs;
 
-use crate::core::resolve::udf::{DiscReader, hadris::HadrisDiscReader};
+use crate::core::resolve::udf::{DiscReader, hadris::HadrisDiscReader, mkiso::MkisoDiscReader};
 
 use super::{
     dirs::GameDirs,
@@ -50,7 +50,10 @@ fn resolve_image(
     on_state: &mut dyn StateHandler,
 ) -> Result<ResolvedSource> {
     let file = std::fs::File::open(path).map_err(ExtractError::IoError)?;
-    let reader = HadrisDiscReader::new(file)?;
+    let reader: Box<dyn DiscReader> = match MkisoDiscReader::from_file(file.try_clone()?) {
+        Ok(r) => Box::new(r),
+        Err(_) => Box::new(HadrisDiscReader::new(file)?),
+    };
 
     if let Ok(Some(game)) = reader.get_manifest() {
         let game = ValidatedGame::validate(game).map_err(AppError::ValidationError)?;
@@ -81,16 +84,22 @@ fn resolve_raw_disc(
     #[cfg(windows)]
     {
         let reader = raw_disc::RawDiscReader::open(path)?;
-        let udf = udf::open_udf_volume(reader)?;
+        let reader: Box<dyn DiscReader> = match MkisoDiscReader::new(reader) {
+            Ok(r) => Box::new(r),
+            Err(_) => {
+                let reader = raw_disc::RawDiscReader::open(path)?;
+                Box::new(HadrisDiscReader::new(reader)?)
+            }
+        };
 
-        if let Ok(Some(game)) = udf::get_udf_manifest(&udf) {
+        if let Ok(Some(game)) = reader.get_manifest() {
             let game = ValidatedGame::validate(game).map_err(AppError::ValidationError)?;
             if let Some(installed) = installed_and_available(game, app_dirs, on_state)? {
                 return Ok(installed);
             }
         }
 
-        Ok(ResolvedSource::Extracted(udf::extract(&udf, on_state)?))
+        Ok(ResolvedSource::Extracted(reader.extract(on_state)?))
     }
 
     #[cfg(not(windows))]

@@ -473,6 +473,7 @@ dependencies = [
  "fs_extra",
  "hadris-udf",
  "iced",
+ "libmkiso",
  "percent-encoding",
  "platform-dirs",
  "rfd",

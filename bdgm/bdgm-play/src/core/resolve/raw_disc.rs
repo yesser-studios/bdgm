@@ -1,7 +1,7 @@
 use std::{
     fs::File,
     io::{self, Read, Seek, SeekFrom},
-    os::windows::io::AsRawHandle,
+    os::windows::{fs::FileExt, io::AsRawHandle},
     path::Path,
 };
 
@@ -12,6 +12,8 @@ use windows_sys::Win32::{
         Ioctl::{IOCTL_STORAGE_READ_CAPACITY, STORAGE_READ_CAPACITY},
     },
 };
+
+use libmkiso;
 
 use crate::core::error::{ExtractError, Result};
 
@@ -121,6 +123,16 @@ impl Seek for RawDiscReader {
         })?;
 
         Ok(self.pos)
+    }
+}
+
+impl libmkiso::ReadAt for RawDiscReader {
+    fn len(&self) -> u64 {
+        self.len
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
+        self.file.seek_read(buf, offset)
     }
 }
 

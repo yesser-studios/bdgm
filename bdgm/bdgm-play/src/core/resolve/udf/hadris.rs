@@ -7,7 +7,7 @@ use tempfile::tempdir;
 use crate::core::{
     error::{AppError, ExtractError, Result},
     request::ExtractedSource,
-    resolve::udf::DiscReader,
+    resolve::udf::{DiscReader, is_safe_name},
     state::{State, StateHandler},
 };
 
@@ -153,17 +153,6 @@ fn total_size(udf: &UdfVolume<impl io::Read + io::Seek>, dir: &UdfDir) -> Result
     Ok(total)
 }
 
-/// Checks whether the host path parser yields exactly one normal component for the name.
-fn is_safe_name(name: &str) -> bool {
-    if name.is_empty() {
-        return false;
-    }
-
-    let mut components = Path::new(name).components();
-    matches!(components.next(), Some(std::path::Component::Normal(_)))
-        && components.next().is_none()
-}
-
 fn udf_error(error: hadris_udf::Error) -> AppError {
     ExtractError::IoError(io::Error::new(
         io::ErrorKind::InvalidData,
@@ -181,18 +170,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn safe_names_only_allow_a_single_normal_component() {
-        for name in ["file.txt", "dir-file", "a.b", "game"] {
-            assert!(is_safe_name(name), "{name} should be safe");
-        }
-
-        for name in ["", ".", "..", "/absolute", "dir/file", "a/../b"] {
-            assert!(!is_safe_name(name), "{name} should not be safe");
-        }
-    }
-
-    #[test]
-    fn open_udf_volume_rejects_non_udf_data() {
+    fn open_hadris_reader_rejects_non_udf_data() {
         let temp = tempdir().expect("create temporary directory");
         let path = temp.path().join("not-udf");
         fs::write(&path, b"not a udf volume").expect("write invalid UDF data");
