@@ -1,7 +1,7 @@
 use std::{
     fs::File,
     io::{self, Read, Seek, SeekFrom},
-    os::windows::{fs::FileExt, io::AsRawHandle},
+    os::windows::io::AsRawHandle,
     path::Path,
 };
 
@@ -132,7 +132,9 @@ impl libmkiso::ReadAt for RawDiscReader {
     }
 
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
-        self.file.seek_read(buf, offset)
+        let mut file = &self.file;
+        file.seek(io::SeekFrom::Start(offset))?;
+        file.read(buf)
     }
 }
 
