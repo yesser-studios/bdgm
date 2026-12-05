@@ -1,4 +1,6 @@
-use libmkiso::{AllocationMode, UdfOptions, UdfPartition, UdfRevision, write_udf_with_options};
+use std::fs;
+
+use libmkiso::{AllocationMode, UdfImage, UdfOptions, UdfPartition, UdfRevision};
 
 use crate::{
     disc::{Entry, ImageWriter},
@@ -27,17 +29,54 @@ impl ImageWriter for MkisoImageWriter {
         filename: &std::path::Path,
         is_dvd: bool,
     ) -> anyhow::Result<()> {
-        let root_path = match root {
+        let entry = match root {
             Entry::File { .. } => return Result::Err(EntryError::EntryIsFile.into()),
-            Entry::Directory { source, .. } => source,
+            Entry::Directory { .. } => root,
         };
 
         let options = get_udf_options(is_dvd, volume_name.to_string());
 
-        write_udf_with_options(root_path, filename, &options)?;
+        let mut image = UdfImage::new();
+        add_entry(&mut image, entry, "")?;
+        image.write(&filename.with_extension("part"), &options)?;
+        fs::rename(filename.with_extension("part"), filename)?;
 
         Ok(())
     }
+}
+
+fn add_entry(image: &mut UdfImage, entry: &Entry, prefix: &str) -> anyhow::Result<()> {
+    match entry {
+        Entry::File { source, path } => {
+            let path = path.to_string_lossy().to_string();
+            let path = if prefix.is_empty() {
+                path
+            } else {
+                format!("{prefix}/{path}")
+            };
+
+            image.add_file(path, source)?;
+        }
+        Entry::Directory { path, children, .. } => {
+            let path = path.to_string_lossy().to_string();
+            let path = if prefix.is_empty() {
+                path
+            } else {
+                if path.is_empty() {
+                    prefix.to_string()
+                } else {
+                    format!("{prefix}/{path}")
+                }
+            };
+            if !path.is_empty() {
+                image.add_directory(&path)?;
+            }
+            for entry in children {
+                add_entry(image, entry, &path)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn get_udf_options(is_dvd: bool, volume_name: String) -> UdfOptions {
