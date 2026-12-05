@@ -1,4 +1,3 @@
-pub mod hadris;
 pub mod mkiso;
 
 use std::{

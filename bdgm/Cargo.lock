@@ -444,7 +444,6 @@ name = "bdgm"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "hadris-udf",
  "libmkiso",
  "serde",
  "serde_json",
