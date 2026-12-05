@@ -29,7 +29,7 @@ impl ImageWriter for MkisoImageWriter {
     ) -> anyhow::Result<()> {
         let root_path = match root {
             Entry::File { .. } => return Result::Err(EntryError::EntryIsFile.into()),
-            Entry::Directory { absolute_path, .. } => absolute_path,
+            Entry::Directory { source, .. } => source,
         };
 
         let options = get_udf_options(is_dvd, volume_name.to_string());

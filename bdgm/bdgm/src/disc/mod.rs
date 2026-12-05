@@ -34,7 +34,7 @@ pub enum Entry {
     },
     Directory {
         path: PathBuf,
-        absolute_path: PathBuf,
+        source: PathBuf,
         children: Vec<Entry>,
     },
 }
@@ -48,7 +48,6 @@ impl Entry {
         for entry in fs::read_dir(root)? {
             let entry = entry?;
             let path = entry.path();
-            println!("{}", path.display());
 
             let relative_path = path.strip_prefix(root)?.to_path_buf();
 
@@ -56,7 +55,7 @@ impl Entry {
                 children.push(Entry::scan_entry(&path, relative_path)?);
             } else {
                 children.push(Entry::File {
-                    source: path,
+                    source: path.canonicalize()?,
                     path: relative_path,
                 });
             }
@@ -64,7 +63,7 @@ impl Entry {
 
         Ok(Entry::Directory {
             path: PathBuf::new(),
-            absolute_path: root.into(),
+            source: root.canonicalize()?,
             children,
         })
     }
@@ -85,12 +84,12 @@ impl Entry {
 
             Ok(Entry::Directory {
                 path,
-                absolute_path: source.into(),
+                source: source.canonicalize()?,
                 children,
             })
         } else {
             Ok(Entry::File {
-                source: source.to_path_buf(),
+                source: source.canonicalize()?,
                 path: path.file_name().unwrap().into(),
             })
         }
