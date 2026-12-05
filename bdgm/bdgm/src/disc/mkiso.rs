@@ -3,7 +3,7 @@ use std::fs;
 use libmkiso::{AllocationMode, UdfImage, UdfOptions, UdfPartition, UdfRevision};
 
 use crate::{
-    disc::{Entry, ImageWriter},
+    disc::{Entry, ImageWriter, VolumeName},
     error::EntryError,
 };
 
@@ -25,7 +25,7 @@ impl ImageWriter for MkisoImageWriter {
     fn write(
         &self,
         root: &super::Entry,
-        volume_name: &str,
+        volume_name: VolumeName,
         filename: &std::path::Path,
         is_dvd: bool,
     ) -> anyhow::Result<()> {
@@ -34,7 +34,7 @@ impl ImageWriter for MkisoImageWriter {
             Entry::Directory { .. } => root,
         };
 
-        let options = get_udf_options(is_dvd, volume_name.to_string());
+        let options = get_udf_options(is_dvd, volume_name._name);
 
         let mut image = UdfImage::new();
         add_entry(&mut image, entry, "")?;
@@ -62,12 +62,17 @@ fn add_entry(image: &mut UdfImage, entry: &Entry, prefix: &str) -> anyhow::Resul
 
             image.add_file(path, source)?;
         }
-        Entry::Directory { path, children, .. } => {
+        Entry::Directory {
+            path,
+            children,
+            source,
+        } => {
             let path = path
                 .to_str()
                 .ok_or_else(|| {
                     anyhow::anyhow!("non-UTF-8 path: {} at {}", path.display(), source.display())
                 })?
+                .to_string();
             let path = if prefix.is_empty() {
                 path
             } else {

@@ -19,7 +19,7 @@ pub trait ImageWriter {
     fn write(
         &self,
         root: &Entry,
-        volume_name: &str,
+        volume_name: VolumeName,
         filename: &Path,
         is_dvd: bool,
     ) -> anyhow::Result<()>;
@@ -163,25 +163,36 @@ impl Entry {
                         executable.to_string_lossy().into_owned(),
                     ))?;
 
-                writer.write(self, &get_volume_name(game.name()), &output, is_dvd)
+                writer.write(self, VolumeName::from(game.name()), &output, is_dvd)
             }
         }
     }
 }
 
-fn get_volume_name(game_name: &str) -> String {
-    let mut result = String::new();
-    for chr in game_name.chars() {
-        if chr.is_ascii() {
-            result.push(chr);
+pub struct VolumeName {
+    _name: String,
+}
+impl VolumeName {
+    pub fn from(game_name: &str) -> Self {
+        let mut result = String::new();
+        for chr in game_name.chars() {
+            if chr.is_ascii() {
+                result.push(chr);
+            }
+            if result.len() >= 31 {
+                break;
+            }
         }
-        if result.len() >= 31 {
-            break;
+        VolumeName {
+            _name: if result.is_empty() {
+                "BDGM".to_string()
+            } else {
+                result
+            },
         }
     }
-    if result.is_empty() {
-        "BDGM".to_string()
-    } else {
-        result
+
+    pub fn name(&self) -> &str {
+        &self._name
     }
 }

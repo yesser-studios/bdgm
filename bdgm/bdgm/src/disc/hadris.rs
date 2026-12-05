@@ -9,7 +9,7 @@ use hadris_udf::{
 };
 
 use crate::{
-    disc::{Entry, ImageWriter},
+    disc::{Entry, ImageWriter, VolumeName},
     error::EntryError,
 };
 
@@ -30,14 +30,14 @@ impl ImageWriter for HadrisImageWriter {
     fn write(
         &self,
         root: &Entry,
-        volume_name: &str,
+        volume_name: VolumeName,
         filename: &Path,
         is_dvd: bool,
     ) -> anyhow::Result<()> {
         let simple_dir = entry_to_simple_dir(root)?;
         write_simple_dir(
             &simple_dir,
-            volume_name.to_string(),
+            volume_name._name,
             filename.into(),
             if is_dvd {
                 UdfRevision::V2_01
