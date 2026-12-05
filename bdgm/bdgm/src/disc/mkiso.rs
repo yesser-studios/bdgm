@@ -48,7 +48,12 @@ impl ImageWriter for MkisoImageWriter {
 fn add_entry(image: &mut UdfImage, entry: &Entry, prefix: &str) -> anyhow::Result<()> {
     match entry {
         Entry::File { source, path } => {
-            let path = path.to_string_lossy().to_string();
+            let path = path
+                .to_str()
+                .ok_or_else(|| {
+                    anyhow::anyhow!("non-UTF-8 path: {} at {}", path.display(), source.display())
+                })?
+                .to_string();
             let path = if prefix.is_empty() {
                 path
             } else {
@@ -58,7 +63,11 @@ fn add_entry(image: &mut UdfImage, entry: &Entry, prefix: &str) -> anyhow::Resul
             image.add_file(path, source)?;
         }
         Entry::Directory { path, children, .. } => {
-            let path = path.to_string_lossy().to_string();
+            let path = path
+                .to_str()
+                .ok_or_else(|| {
+                    anyhow::anyhow!("non-UTF-8 path: {} at {}", path.display(), source.display())
+                })?
             let path = if prefix.is_empty() {
                 path
             } else {
