@@ -181,7 +181,7 @@ impl VolumeName {
             let new_wide = is_wide || chr as u32 > 0xFF;
 
             let new_len = 1 + new_hexadectets * if new_wide { 2 } else { 1 };
-            if new_len > 30 {
+            if new_len > 31 {
                 break;
             }
 
