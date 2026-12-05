@@ -202,3 +202,106 @@ impl VolumeName {
         &self._name
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::VolumeName;
+
+    fn name(input: &str) -> String {
+        VolumeName::from(input).name().to_string()
+    }
+
+    #[test]
+    fn empty_name_falls_back_to_bdgm() {
+        assert_eq!(name(""), "BDGM");
+    }
+
+    #[test]
+    fn short_name_unchanged() {
+        assert_eq!(name("Test Game"), "Test Game");
+    }
+
+    #[test]
+    fn ascii_limit_is_thirty_units() {
+        assert_eq!(name(&"a".repeat(30)), "a".repeat(30));
+        assert_eq!(name(&"a".repeat(31)), "a".repeat(30));
+    }
+
+    #[test]
+    fn latin1_limit_is_thirty_units() {
+        assert_eq!(name(&"é".repeat(30)), "é".repeat(30));
+        assert_eq!(name(&"é".repeat(31)), "é".repeat(30));
+    }
+
+    #[test]
+    fn wide_limit_is_fifteen_units() {
+        assert_eq!(name(&"日".repeat(15)), "日".repeat(15));
+        assert_eq!(name(&"日".repeat(16)), "日".repeat(15));
+    }
+
+    #[test]
+    fn encoding_boundary_is_ff() {
+        assert_eq!(name(&"ÿ".repeat(30)), "ÿ".repeat(30));
+        assert_eq!(name(&"Ā".repeat(15)), "Ā".repeat(15));
+        assert_eq!(name(&"Ā".repeat(16)), "Ā".repeat(15));
+    }
+
+    #[test]
+    fn wide_char_widens_preceding_chars() {
+        let fourteen_ascii = "a".repeat(14);
+        let fifteen_ascii = "a".repeat(15);
+
+        assert_eq!(
+            name(&format!("{fourteen_ascii}日")),
+            format!("{fourteen_ascii}日")
+        );
+        assert_eq!(name(&format!("{fifteen_ascii}日")), fifteen_ascii);
+    }
+
+    #[test]
+    fn wide_first_limits_following_ascii() {
+        let fourteen_ascii = "a".repeat(14);
+        let fifteen_ascii = "a".repeat(15);
+
+        assert_eq!(
+            name(&format!("日{fourteen_ascii}")),
+            format!("日{fourteen_ascii}")
+        );
+        assert_eq!(
+            name(&format!("日{fifteen_ascii}")),
+            format!("日{fourteen_ascii}")
+        );
+    }
+
+    #[test]
+    fn truncation_stops_at_first_oversized_char() {
+        let input = format!("{}日{}", "a".repeat(20), "b".repeat(20));
+
+        assert_eq!(name(&input), "a".repeat(20));
+    }
+
+    #[test]
+    fn surrogate_pairs_count_two_units() {
+        assert_eq!(name(&"😀".repeat(7)), "😀".repeat(7));
+        assert_eq!(name(&"😀".repeat(8)), "😀".repeat(7));
+    }
+
+    #[test]
+    fn result_is_char_prefix_of_input() {
+        for input in [
+            "a".repeat(31),
+            "é".repeat(31),
+            "日".repeat(16),
+            "😀".repeat(8),
+            format!("{}日{}", "a".repeat(20), "b".repeat(20)),
+            format!("日{}", "a".repeat(30)),
+        ] {
+            let result = name(&input);
+
+            assert!(
+                input.starts_with(&result),
+                "{result:?} should be a prefix of {input:?}"
+            );
+        }
+    }
+}
