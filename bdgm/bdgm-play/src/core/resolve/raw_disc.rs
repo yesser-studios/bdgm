@@ -13,6 +13,8 @@ use windows_sys::Win32::{
     },
 };
 
+use libmkiso;
+
 use crate::core::error::{ExtractError, Result};
 
 const SECTOR_SIZE: usize = 2048;
@@ -121,6 +123,18 @@ impl Seek for RawDiscReader {
         })?;
 
         Ok(self.pos)
+    }
+}
+
+impl libmkiso::ReadAt for RawDiscReader {
+    fn len(&self) -> u64 {
+        self.len
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
+        let mut file = &self.file;
+        file.seek(io::SeekFrom::Start(offset))?;
+        file.read(buf)
     }
 }
 
