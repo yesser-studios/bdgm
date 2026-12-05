@@ -176,12 +176,10 @@ impl VolumeName {
     pub fn from(game_name: &str) -> Self {
         let mut result = String::new();
         for chr in game_name.chars() {
-            if chr.is_ascii() {
-                result.push(chr);
-            }
-            if result.len() >= 31 {
+            if result.len() + chr.len_utf8() >= 31 {
                 break;
             }
+            result.push(chr);
         }
         VolumeName {
             _name: if result.is_empty() {
