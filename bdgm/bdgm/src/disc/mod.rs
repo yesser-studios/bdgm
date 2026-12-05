@@ -177,6 +177,10 @@ impl VolumeName {
         let mut hexadectets = 0usize;
         let mut is_wide = false;
         for chr in game_name.chars() {
+            if chr == '\0' {
+                continue;
+            }
+
             let new_hexadectets = hexadectets + chr.len_utf16();
             let new_wide = is_wide || chr as u32 > 0xFF;
 
@@ -303,5 +307,10 @@ mod test {
                 "{result:?} should be a prefix of {input:?}"
             );
         }
+    }
+
+    #[test]
+    fn nul_character_skipped() {
+        assert_eq!(name("a\0b"), "ab");
     }
 }
