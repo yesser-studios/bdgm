@@ -175,11 +175,20 @@ pub struct VolumeName {
 impl VolumeName {
     pub fn from(game_name: &str) -> Self {
         let mut result = String::new();
+        let mut hexadectets = 0usize;
+        let mut is_wide = false;
         for chr in game_name.chars() {
-            if result.len() + chr.len_utf8() >= 31 {
+            let new_hexadectets = hexadectets + chr.len_utf16();
+            let new_wide = is_wide || chr as u32 > 0xFF;
+
+            let new_len = 1 + new_hexadectets * if new_wide { 2 } else { 1 };
+            if new_len > 30 {
                 break;
             }
+
             result.push(chr);
+            hexadectets = new_hexadectets;
+            is_wide = new_wide
         }
         VolumeName {
             _name: if result.is_empty() {
