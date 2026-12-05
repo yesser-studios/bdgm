@@ -179,5 +179,9 @@ fn get_volume_name(game_name: &str) -> String {
             break;
         }
     }
-    result
+    if result.is_empty() {
+        "BDGM".to_string()
+    } else {
+        result
+    }
 }
