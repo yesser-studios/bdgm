@@ -164,8 +164,21 @@ impl Entry {
                         executable.to_string_lossy().into_owned(),
                     ))?;
 
-                writer.write(self, game.name(), &output, is_dvd)
+                writer.write(self, &get_volume_name(game.name()), &output, is_dvd)
             }
         }
     }
+}
+
+fn get_volume_name(game_name: &str) -> String {
+    let mut result = String::new();
+    for chr in game_name.chars() {
+        if chr.is_ascii() {
+            result.push(chr);
+        }
+        if result.len() >= 31 {
+            break;
+        }
+    }
+    result
 }
