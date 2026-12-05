@@ -342,6 +342,46 @@ mod tests {
     }
 
     #[test]
+    fn hadris_reader_reads_a_mkiso_written_dvd_image() {
+        let env = TestEnv::new();
+        let disc = env.disc(&test_manifest(), "game.exe");
+        let image = env.root().join("game.udf");
+        let entry = Entry::scan_dir(&disc).expect("scan test disc");
+        // The Blu-ray profile uses a metadata partition, which hadris-udf cannot
+        // open; the DVD profile uses a physical partition that it can read.
+        entry
+            .write_udf(MkisoImageWriter::new(), image.clone(), true)
+            .expect("write UDF image");
+
+        let reader = HadrisDiscReader::new(fs::File::open(&image).expect("open UDF image"))
+            .expect("open image with Hadris reader");
+        let manifest = reader
+            .get_manifest()
+            .expect("read manifest")
+            .expect("manifest should be present");
+        assert_eq!(manifest.id.as_deref(), Some("com.example.test"));
+
+        let mut state = RecordingStateHandler::new();
+        let extracted = reader
+            .extract(&mut state)
+            .expect("extract Mkiso-written image");
+
+        assert!(extracted.path.join("BDGM").join("DISC.BDGM").is_file());
+        assert!(
+            extracted
+                .path
+                .join("BDGM")
+                .join("APP")
+                .join("game.exe")
+                .is_file()
+        );
+
+        let game = crate::core::validate::validate(&extracted)
+            .expect("validate the extracted Mkiso-written image");
+        assert_eq!(game.id(), "com.example.test");
+    }
+
+    #[test]
     fn image_source_rejects_non_udf_data() {
         let env = TestEnv::new();
         let path = env.root().join("not-udf.img");
