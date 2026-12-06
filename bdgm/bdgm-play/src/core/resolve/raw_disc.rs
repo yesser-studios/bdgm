@@ -133,8 +133,8 @@ impl libmkiso::ReadAt for RawDiscReader {
 
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
         let mut file = &self.file;
-        file.seek(io::SeekFrom::Start(offset))?;
-        file.read(buf)
+        self.seek(io::SeekFrom::Start(offset))?;
+        self.read(buf)
     }
 }
 
