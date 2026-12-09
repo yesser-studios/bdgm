@@ -7,19 +7,38 @@ use tempfile::tempdir;
 use crate::core::{
     error::{AppError, ExtractError, Result},
     request::ExtractedSource,
+    resolve::udf::{DiscReader, is_safe_name},
     state::{State, StateHandler},
 };
 
-/// Opens a UDF volume, converting UDF errors to extraction I/O errors with kind `InvalidData`.
-pub(super) fn open_udf_volume<T: io::Read + io::Seek>(reader: T) -> Result<UdfVolume<T>> {
-    UdfVolume::open(reader).map_err(udf_error)
+pub(crate) struct HadrisDiscReader<T: io::Read + io::Seek> {
+    volume: UdfVolume<T>,
+}
+
+impl<T: io::Read + io::Seek> HadrisDiscReader<T> {
+    /// Creates a new Hadris disc reader with the specified reader.
+    pub(crate) fn new(reader: T) -> Result<Self> {
+        Ok(Self {
+            volume: UdfVolume::open(reader).map_err(udf_error)?,
+        })
+    }
+}
+
+impl<T: io::Read + io::Seek> DiscReader for HadrisDiscReader<T> {
+    fn get_manifest(&self) -> Result<Option<Game>> {
+        get_udf_manifest(&self.volume)
+    }
+
+    fn extract(&self, on_state: &mut dyn StateHandler) -> Result<ExtractedSource> {
+        extract(&self.volume, on_state)
+    }
 }
 
 /// Probes `BDGM/DISC.BDGM` without validating its field values.
 ///
 /// Missing entries, incorrect entry kinds, invalid UTF-8, and parse failures
 /// return `None`. UDF directory and file read failures return extraction errors.
-pub(super) fn get_udf_manifest(udf: &UdfVolume<impl io::Read + io::Seek>) -> Result<Option<Game>> {
+fn get_udf_manifest(udf: &UdfVolume<impl io::Read + io::Seek>) -> Result<Option<Game>> {
     let root = udf.root_dir().map_err(udf_error)?;
 
     let Some(bdgm_entry) = root.find("BDGM") else {
@@ -52,7 +71,7 @@ pub(super) fn get_udf_manifest(udf: &UdfVolume<impl io::Read + io::Seek>) -> Res
 ///
 /// Skips names rejected by `is_safe_name`. Temporary storage creation, UDF reads,
 /// and filesystem write errors propagate as extraction errors.
-pub(super) fn extract(
+fn extract(
     udf: &UdfVolume<impl io::Read + io::Seek>,
     on_state: &mut dyn StateHandler,
 ) -> Result<ExtractedSource> {
@@ -81,7 +100,7 @@ pub(super) fn extract(
 /// Updates `current_size` and reports `(current_size, total_size)` in bytes after
 /// each file is written. UDF and filesystem failures return extraction errors
 /// and can leave already written files in `output_path`.
-pub(super) fn extract_dir(
+fn extract_dir(
     udf: &UdfVolume<impl io::Read + io::Seek>,
     dir: &UdfDir,
     output_path: &Path,
@@ -134,17 +153,6 @@ fn total_size(udf: &UdfVolume<impl io::Read + io::Seek>, dir: &UdfDir) -> Result
     Ok(total)
 }
 
-/// Checks whether the host path parser yields exactly one normal component for the name.
-fn is_safe_name(name: &str) -> bool {
-    if name.is_empty() {
-        return false;
-    }
-
-    let mut components = Path::new(name).components();
-    matches!(components.next(), Some(std::path::Component::Normal(_)))
-        && components.next().is_none()
-}
-
 fn udf_error(error: hadris_udf::Error) -> AppError {
     ExtractError::IoError(io::Error::new(
         io::ErrorKind::InvalidData,
@@ -162,24 +170,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn safe_names_only_allow_a_single_normal_component() {
-        for name in ["file.txt", "dir-file", "a.b", "game"] {
-            assert!(is_safe_name(name), "{name} should be safe");
-        }
-
-        for name in ["", ".", "..", "/absolute", "dir/file", "a/../b"] {
-            assert!(!is_safe_name(name), "{name} should not be safe");
-        }
-    }
-
-    #[test]
-    fn open_udf_volume_rejects_non_udf_data() {
+    fn open_hadris_reader_rejects_non_udf_data() {
         let temp = tempdir().expect("create temporary directory");
         let path = temp.path().join("not-udf");
         fs::write(&path, b"not a udf volume").expect("write invalid UDF data");
         let file = File::open(path).expect("open invalid UDF data");
 
-        let result = open_udf_volume(file);
+        let result = HadrisDiscReader::new(file);
 
         assert!(matches!(result, Err(AppError::ExtractError(_))));
     }

@@ -3,6 +3,8 @@ use std::{path::Path, sync::Arc};
 use bdgm::game::ValidatedGame;
 use platform_dirs::AppDirs;
 
+use crate::core::resolve::udf::{DiscReader, hadris::HadrisDiscReader, mkiso::MkisoDiscReader};
+
 use super::{
     dirs::GameDirs,
     error::{AppError, ExtractError, Result, UnsupportedOperation},
@@ -48,16 +50,19 @@ fn resolve_image(
     on_state: &mut dyn StateHandler,
 ) -> Result<ResolvedSource> {
     let file = std::fs::File::open(path).map_err(ExtractError::IoError)?;
-    let udf = udf::open_udf_volume(file)?;
+    let reader: Box<dyn DiscReader> = match MkisoDiscReader::from_file(file.try_clone()?) {
+        Ok(r) => Box::new(r),
+        Err(_) => Box::new(HadrisDiscReader::new(file)?),
+    };
 
-    if let Ok(Some(game)) = udf::get_udf_manifest(&udf) {
+    if let Ok(Some(game)) = reader.get_manifest() {
         let game = ValidatedGame::validate(game).map_err(AppError::ValidationError)?;
         if let Some(installed) = installed_and_available(game, app_dirs, on_state)? {
             return Ok(installed);
         }
     }
 
-    Ok(ResolvedSource::Extracted(udf::extract(&udf, on_state)?))
+    Ok(ResolvedSource::Extracted(reader.extract(on_state)?))
 }
 
 /// Resolves a Windows raw disc to an installation or temporary UDF extraction.
@@ -79,16 +84,22 @@ fn resolve_raw_disc(
     #[cfg(windows)]
     {
         let reader = raw_disc::RawDiscReader::open(path)?;
-        let udf = udf::open_udf_volume(reader)?;
+        let reader: Box<dyn DiscReader> = match MkisoDiscReader::new(reader) {
+            Ok(r) => Box::new(r),
+            Err(_) => {
+                let reader = raw_disc::RawDiscReader::open(path)?;
+                Box::new(HadrisDiscReader::new(reader)?)
+            }
+        };
 
-        if let Ok(Some(game)) = udf::get_udf_manifest(&udf) {
+        if let Ok(Some(game)) = reader.get_manifest() {
             let game = ValidatedGame::validate(game).map_err(AppError::ValidationError)?;
             if let Some(installed) = installed_and_available(game, app_dirs, on_state)? {
                 return Ok(installed);
             }
         }
 
-        Ok(ResolvedSource::Extracted(udf::extract(&udf, on_state)?))
+        Ok(ResolvedSource::Extracted(reader.extract(on_state)?))
     }
 
     #[cfg(not(windows))]
@@ -141,7 +152,7 @@ mod tests {
     #[cfg(not(windows))]
     use std::path::PathBuf;
 
-    use bdgm::disc::{Entry, UdfRevision};
+    use bdgm::disc::{Entry, mkiso::MkisoImageWriter};
 
     use super::*;
     use crate::core::test_utils::{RecordingStateHandler, TestEnv, extracted, manifest};
@@ -299,7 +310,7 @@ mod tests {
         let image = env.root().join("game.udf");
         let entry = Entry::scan_dir(&disc).expect("scan test disc");
         entry
-            .write_udf(image.clone(), UdfRevision::V2_50)
+            .write_udf(MkisoImageWriter::new(), image.clone(), false)
             .expect("write UDF image");
 
         let mut state = RecordingStateHandler::new();
@@ -328,6 +339,46 @@ mod tests {
             }
             ResolvedSource::Installed(_) => panic!("game should not be installed"),
         }
+    }
+
+    #[test]
+    fn hadris_reader_reads_a_mkiso_written_dvd_image() {
+        let env = TestEnv::new();
+        let disc = env.disc(&test_manifest(), "game.exe");
+        let image = env.root().join("game.udf");
+        let entry = Entry::scan_dir(&disc).expect("scan test disc");
+        // The Blu-ray profile uses a metadata partition, which hadris-udf cannot
+        // open; the DVD profile uses a physical partition that it can read.
+        entry
+            .write_udf(MkisoImageWriter::new(), image.clone(), true)
+            .expect("write UDF image");
+
+        let reader = HadrisDiscReader::new(fs::File::open(&image).expect("open UDF image"))
+            .expect("open image with Hadris reader");
+        let manifest = reader
+            .get_manifest()
+            .expect("read manifest")
+            .expect("manifest should be present");
+        assert_eq!(manifest.id.as_deref(), Some("com.example.test"));
+
+        let mut state = RecordingStateHandler::new();
+        let extracted = reader
+            .extract(&mut state)
+            .expect("extract Mkiso-written image");
+
+        assert!(extracted.path.join("BDGM").join("DISC.BDGM").is_file());
+        assert!(
+            extracted
+                .path
+                .join("BDGM")
+                .join("APP")
+                .join("game.exe")
+                .is_file()
+        );
+
+        let game = crate::core::validate::validate(&extracted)
+            .expect("validate the extracted Mkiso-written image");
+        assert_eq!(game.id(), "com.example.test");
     }
 
     #[test]

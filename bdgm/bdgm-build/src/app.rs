@@ -1,4 +1,4 @@
-use bdgm::disc::{Entry, UdfRevision};
+use bdgm::disc::{Entry, mkiso::MkisoImageWriter};
 use clap::Parser;
 
 use crate::args::Args;
@@ -6,12 +6,5 @@ use crate::args::Args;
 pub(crate) fn run() -> anyhow::Result<()> {
     let args = Args::parse();
     let entry = Entry::scan_dir(args.source)?;
-    entry.write_udf(
-        args.output,
-        if args.dvd {
-            UdfRevision::V2_01
-        } else {
-            UdfRevision::V2_50
-        },
-    )
+    entry.write_udf(MkisoImageWriter::new(), args.output, args.dvd)
 }

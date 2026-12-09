@@ -16,6 +16,7 @@ platform-dirs = "0.3"
 tempfile = "3"
 fs_extra = "1"
 hadris-udf = { version = "2.1.0" }
+libmkiso = "0.1"
 webbrowser = "1"
 
 axum = { version = "0.8", default-features = false, features = [ "http1", "tokio" ] }
