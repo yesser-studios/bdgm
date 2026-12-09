@@ -9,7 +9,7 @@ bdgm-play has:
 
 definitions:
 
-- image: a .bin, .udf or other binary image of a BDGM disc (UDF 2.50/2.01)
+- image: a .iso, .bin, .udf or other binary image of a BDGM disc (UDF 2.50/2.01)
 - mounted disc: a disc already read by the system and mounted to a directory (or an unbuilt source dir)
 - raw disc: a disc not read by the system, referenced by its path (Windows: '\\.\X:') that should be extracted by the player.
 - atomically write: Write into file/directory named "\*.part" and rename after writing.
