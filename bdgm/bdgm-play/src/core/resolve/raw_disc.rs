@@ -3,6 +3,7 @@ use std::{
     io::{self, Read, Seek, SeekFrom},
     os::windows::io::AsRawHandle,
     path::Path,
+    sync::{Mutex, PoisonError},
 };
 
 use windows_sys::Win32::{
@@ -19,15 +20,32 @@ use crate::core::error::{ExtractError, Result};
 
 const SECTOR_SIZE: usize = 2048;
 
+struct SectorCache {
+    sector: u64,
+    data: [u8; SECTOR_SIZE],
+    valid: bool,
+}
+
 pub(super) struct RawDiscReader {
     file: File,
     pos: u64,
     len: u64,
-    cache_sector: u64,
-    cache: [u8; SECTOR_SIZE],
-    cache_valid: bool,
+    cache: Mutex<SectorCache>,
 }
 
+fn fill_sector(mut file: impl Read + Seek, cache: &mut SectorCache, sector: u64) -> io::Result<()> {
+    if cache.valid && cache.sector == sector {
+        return Ok(());
+    }
+
+    cache.valid = false;
+    file.seek(SeekFrom::Start(sector * SECTOR_SIZE as u64))?;
+    file.read_exact(&mut cache.data)?;
+    cache.sector = sector;
+    cache.valid = true;
+
+    Ok(())
+}
 impl RawDiscReader {
     /// Opens a raw device and reads its capacity, requiring 2,048-byte sectors.
     ///
@@ -42,18 +60,22 @@ impl RawDiscReader {
     /// Loads one 2,048-byte sector unless it is already cached.
     ///
     /// Propagates seek or complete-sector read errors.
-    fn fill_sector(&mut self, sector: u64) -> io::Result<()> {
-        if self.cache_valid && self.cache_sector == sector {
-            return Ok(());
+
+    fn _read_at(&self, position: u64, buf: &mut [u8]) -> io::Result<usize> {
+        if buf.is_empty() || position >= self.len {
+            return Ok(0);
         }
 
-        self.file
-            .seek(SeekFrom::Start(sector * SECTOR_SIZE as u64))?;
-        self.file.read_exact(&mut self.cache)?;
-        self.cache_sector = sector;
-        self.cache_valid = true;
+        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        let sector = position / SECTOR_SIZE as u64;
+        let offset = (position % SECTOR_SIZE as u64) as usize;
+        fill_sector(&self.file, &mut cache, sector)?;
 
-        Ok(())
+        let remaining = usize::try_from(self.len - position).unwrap_or(usize::MAX);
+        let size = buf.len().min(SECTOR_SIZE - offset).min(remaining);
+        buf[..size].copy_from_slice(&cache.data[offset..offset + size]);
+
+        Ok(size)
     }
 }
 
@@ -67,9 +89,11 @@ impl TryFrom<File> for RawDiscReader {
             file,
             pos: 0,
             len,
-            cache_sector: 0,
-            cache: [0u8; SECTOR_SIZE],
-            cache_valid: false,
+            cache: Mutex::new(SectorCache {
+                sector: 0,
+                data: [0u8; SECTOR_SIZE],
+                valid: false,
+            }),
         })
     }
 }
@@ -80,20 +104,9 @@ impl Read for RawDiscReader {
     /// Returns zero for an empty buffer or at or beyond disc capacity. Sector seek
     /// and read errors propagate.
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if buf.is_empty() || self.pos >= self.len {
-            return Ok(0);
-        }
-
-        let sector = self.pos / SECTOR_SIZE as u64;
-        let offset = (self.pos % SECTOR_SIZE as u64) as usize;
-        self.fill_sector(sector)?;
-
-        let remaining = (self.len - self.pos) as usize;
-        let size = buf.len().min(SECTOR_SIZE - offset).min(remaining);
-        buf[..size].copy_from_slice(&self.cache[offset..offset + size]);
-        self.pos += size as u64;
-
-        Ok(size)
+        let count = self._read_at(self.pos, buf)?;
+        self.pos += count as u64;
+        Ok(count)
     }
 }
 
@@ -132,9 +145,7 @@ impl libmkiso::ReadAt for RawDiscReader {
     }
 
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
-        let mut file = &self.file;
-        self.seek(io::SeekFrom::Start(offset))?;
-        self.read(buf)
+        self._read_at(offset, buf)
     }
 }
 
