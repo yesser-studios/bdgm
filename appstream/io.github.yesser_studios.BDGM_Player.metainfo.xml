@@ -6,7 +6,9 @@
   <summary>Play BDGM discs and images</summary>
   <url type="homepage">https://github.com/yesser-studios/bdgm</url>
   <url type="bugtracker">https://github.com/yesser-studios/bdgm/issues</url>
-  <icon type="remote">https://raw.githubusercontent.com/yesser-studios/bdgm/refs/heads/main/logo.svg</icon>
+  <icon type="remote">
+    https://raw.githubusercontent.com/yesser-studios/bdgm/refs/heads/main/appstream/io.github.yesser_studios.BDGM_Player.svg
+  </icon>
   <icon type="stock">io.github.yesser_studios.BDGM_Player</icon>
 
   <branding>
