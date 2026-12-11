@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.yesser_studios.BDGM_Player</id>
 
-  <name>Pong</name>
+  <name>BDGM Player</name>
   <summary>Play BDGM discs and images</summary>
   <url type="homepage">https://github.com/yesser-studios/bdgm</url>
   <url type="bugtracker">https://github.com/yesser-studios/bdgm/issues</url>
