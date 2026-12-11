@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.yesser_studios.BDGM_Player</id>
+  <id>io.github.yesser_studios.BDGM</id>
 
   <name>BDGM Player</name>
   <summary>Play BDGM discs and images</summary>
   <url type="homepage">https://github.com/yesser-studios/bdgm</url>
   <url type="bugtracker">https://github.com/yesser-studios/bdgm/issues</url>
   <icon type="remote">
-    https://raw.githubusercontent.com/yesser-studios/bdgm/refs/heads/main/appstream/io.github.yesser_studios.BDGM_Player.svg
+    https://raw.githubusercontent.com/yesser-studios/bdgm/refs/heads/main/appstream/io.github.yesser_studios.BDGM.svg
   </icon>
-  <icon type="stock">io.github.yesser_studios.BDGM_Player</icon>
+  <icon type="stock">io.github.yesser_studios.BDGM</icon>
 
   <branding>
     <color type="primary" scheme_preference="dark">#000000</color>
@@ -49,7 +49,7 @@
     </screenshot>
   </screenshots>
 
-  <launchable type="desktop-id">io.github.yesser_studios.BDGM_Player.desktop</launchable>
+  <launchable type="desktop-id">io.github.yesser_studios.BDGM.desktop</launchable>
 
   <developer id="io.github.yesserstudios">
     <name>Yesser Studios</name>

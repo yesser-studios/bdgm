@@ -6,7 +6,7 @@ Name=BDGM Player
 Comment=Play BDGM discs and images
 Categories=Game;LauncherStore;
 
-Icon=io.github.yesser_studios.BDGM_Player
+Icon=io.github.yesser_studios.BDGM
 Exec=bdgm-play
 Terminal=false
 
