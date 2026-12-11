@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+
+Name=BDGM Player
+Comment=Play BDGM discs and images
+Categories=Game;LauncherStore;
+
+Icon=io.github.yesser_studios.BDGM_Player
+Exec=bdgm-play
+Terminal=false
+
