@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.yesser_studios.BDGM_Player</id>
-  
+
   <name>Pong</name>
   <summary>Play BDGM discs and images</summary>
   <url type="homepage">https://github.com/yesser-studios/bdgm</url>
@@ -10,8 +10,8 @@
   <icon type="stock">io.github.yesser_studios.BDGM_Player</icon>
 
   <branding>
-	  <color type="primary" scheme_preference="dark">#000000</color>
-	  <color type="primary" scheme_preference="light">#1e1e1e</color>
+    <color type="primary" scheme_preference="dark">#000000</color>
+    <color type="primary" scheme_preference="light">#1e1e1e</color>
   </branding>
 
   <content_rating type="oars-1.1" />
@@ -20,14 +20,14 @@
   <project_license>MIT</project_license>
 
   <categories>
-	  <category>Game</category>
-	  <category>LauncherStore</category>
+    <category>Game</category>
+    <category>LauncherStore</category>
   </categories>
-  
+
   <supports>
     <control>pointing</control>
   </supports>
-  
+
   <description>
     <p>
       BDGM is a spec and format for video game discs, including CDs, DVDs and Blu-ray discs.
@@ -46,7 +46,7 @@
       <caption>Game launch screen</caption>
     </screenshot>
   </screenshots>
-  
+
   <launchable type="desktop-id">io.github.yesser_studios.BDGM_Player.desktop</launchable>
 
   <developer id="io.github.yesserstudios">
@@ -55,11 +55,12 @@
 
   <releases>
     <release version="0.7.0" date="2026-12-09">
-        <description>
-          <p>
-            Swapped out the disc reading backend to better support discs written with the new builder. The old one is kept as fallback for older discs.
-          </p>
-        </description>
+      <description>
+        <p>
+          Swapped out the disc reading backend to better support discs written with the new builder.
+          The old one is kept as fallback for older discs.
+        </p>
+      </description>
     </release>
   </releases>
 </component>
