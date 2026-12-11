@@ -56,6 +56,13 @@
   </developer>
 
   <releases>
+    <release version="0.7.1" date="2026-12-11">
+      <description>
+        <p>
+          The file picker location isn't reset to the home directory every time.
+        </p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-09">
       <description>
         <p>
