@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.yesser_studios.BDGM_Player</id>
+  
+  <name>Pong</name>
+  <summary>Play BDGM discs and images</summary>
+  <url type="homepage">https://github.com/yesser-studios/bdgm</url>
+  <url type="bugtracker">https://github.com/yesser-studios/bdgm/issues</url>
+  <icon type="remote">https://raw.githubusercontent.com/yesser-studios/bdgm/refs/heads/main/logo.png</icon>
+  <icon type="stock">io.github.yesser_studios.BDGM_Player</icon>
+
+  <branding>
+	  <color type="primary" scheme_preference="dark">#000000</color>
+	  <color type="primary" scheme_preference="light">#1e1e1e</color>
+  </branding>
+
+  <content_rating type="oars-1.1" />
+
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>MIT</project_license>
+
+  <categories>
+	  <category>Game</category>
+	  <category>LauncherStore</category>
+  </categories>
+  
+  <supports>
+    <control>pointing</control>
+  </supports>
+  
+  <description>
+    <p>
+      BDGM is a spec and format for video game discs, including CDs, DVDs and Blu-ray discs.
+      This is the official player for BDGM discs. It supports launching mounted discs and images,
+      and handles save data storage for them.
+    </p>
+  </description>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://github.com/yesser-studios/bdgm/blob/master/appstream/screenshots/1.png?raw=true</image>
+      <caption>Main app view</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://github.com/yesser-studios/bdgm/blob/master/appstream/screenshots/2.png?raw=true</image>
+      <caption>Game launch screen</caption>
+    </screenshot>
+  </screenshots>
+  
+  <launchable type="desktop-id">io.github.yesser_studios.BDGM_Player.desktop</launchable>
+
+  <developer id="io.github.yesserstudios">
+    <name>Yesser Studios</name>
+  </developer>
+
+  <releases>
+    <release version="0.7.0" date="2026-12-09">
+        <description>
+          <p>
+            Swapped out the disc reading backend to better support discs written with the new builder. The old one is kept as fallback for older discs.
+          </p>
+        </description>
+    </release>
+  </releases>
+</component>
+
