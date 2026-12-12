@@ -12,8 +12,8 @@
   <icon type="stock">io.github.yesser_studios.BDGM</icon>
 
   <branding>
-    <color type="primary" scheme_preference="dark">#000000</color>
-    <color type="primary" scheme_preference="light">#1e1e1e</color>
+    <color type="primary" scheme_preference="light">#bcffb8</color>
+    <color type="primary" scheme_preference="dark">#013800</color>
   </branding>
 
   <content_rating type="oars-1.1" />
