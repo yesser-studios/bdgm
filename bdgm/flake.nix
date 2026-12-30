@@ -63,6 +63,7 @@
             clippy
             rustfmt
             rust-analyzer
+            lld
           ];
 
           buildInputs = guiBuildInputs;

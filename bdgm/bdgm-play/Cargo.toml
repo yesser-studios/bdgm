@@ -26,7 +26,17 @@ percent-encoding = "2"
 
 serde_json = "1"
 bimap = { version = "0.6", features = [ "serde" ] }
-iced = { version="0.14", features = ["tokio", "image"] }
+iced = { version = "0.14", default-features = false, features = [
+  "tokio",
+  "image",
+  "tiny-skia",
+  "x11",
+  "wayland",
+  "crisp",
+  "web-colors",
+  "thread-pool",
+  "linux-theme-detection",
+]}
 rfd = "0.17"
 
 [target.'cfg(windows)'.dependencies]
