@@ -34,7 +34,7 @@ pub fn run_gui(args: Args) -> iced::Result {
     .theme(|_: &AppState| Theme::CatppuccinMocha)
     .title("BDGM Player")
     .window(window::Settings {
-        icon: icon::from_file_data(include_bytes!("../../assets/icon.png"), None).ok(),
+        icon: app_icon(),
         size: iced::Size {
             width: 700.0,
             height: 500.0,
@@ -63,6 +63,20 @@ pub fn run_gui(args: Args) -> iced::Result {
     }
 
     result
+}
+
+/// Get the app's icon.
+///
+/// Replaces from_file_data when the `bevy/image` feature is disabled.
+fn app_icon() -> Option<icon::Icon> {
+    let image = image::load_from_memory_with_format(
+        include_bytes!("../../assets/icon.png"),
+        image::ImageFormat::Png,
+    )
+    .ok()?
+    .to_rgba8();
+    let (width, height) = image.dimensions();
+    icon::from_rgba(image.into_raw(), width, height).ok()
 }
 
 /// Hide the console window if the GUI was launched outside of a shell.
