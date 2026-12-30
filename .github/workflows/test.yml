@@ -32,9 +32,24 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ./bdgm -> target
-      - name: Build
-        run: cargo build --verbose
+      - name: Build bdgm
+        run: cargo build -p bdgm --verbose
         working-directory: ./bdgm
-      - name: Run tests
-        run: cargo test --verbose
+      - name: Build bdgm-play
+        run: cargo build -p bdgm-play --verbose
+        working-directory: ./bdgm
+      - name: Build bdgm-build
+        run: cargo build -p bdgm-build --verbose
+        working-directory: ./bdgm
+      - name: Test bdgm
+        run: cargo test -p bdgm --verbose
+        working-directory: ./bdgm
+      - name: Test bdgm with all features
+        run: cargo test -p bdgm --all-features --verbose
+        working-directory: ./bdgm
+      - name: Test bdgm-play
+        run: cargo test -p bdgm-play --verbose
+        working-directory: ./bdgm
+      - name: Test bdgm-build
+        run: cargo test -p bdgm-build --verbose
         working-directory: ./bdgm
